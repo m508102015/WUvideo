@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, isSuperAdminSession, listAccountInfo } from '@/lib/server/auth';
 import { getRedisClient } from '@/lib/server/redis';
-import type { UserActivityRecord } from '@/app/api/user/heartbeat/route';
+import type { UserActivityRecord } from '@/lib/server/activity';
 import type { FavoriteItem, VideoHistoryItem } from '@/lib/types';
 
 export const runtime = 'edge';
