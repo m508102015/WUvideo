@@ -1,9 +1,12 @@
-import { useState, FormEvent, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Keyboard } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Icons } from '@/components/ui/Icon';
 import { SearchHistoryDropdown } from '@/components/search/SearchHistoryDropdown';
+import { TVRemoteKeyboardModal } from '@/components/search/TVRemoteKeyboardModal';
 import { useSearchHistory } from '@/lib/hooks/useSearchHistory';
+import { useIsTV } from '@/lib/contexts/TVContext';
 import { useSearchBoxHandlers } from './hooks/useSearchBoxHandlers';
 
 interface SearchBoxProps {
@@ -16,7 +19,9 @@ interface SearchBoxProps {
 
 export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = '搜尋電影、電視劇、綜藝...', isPremium = false }: SearchBoxProps) {
     const [query, setQuery] = useState(initialQuery);
+    const [isTVKeyboardOpen, setIsTVKeyboardOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
+    const isTV = useIsTV();
 
     // Search history hook
     const {
@@ -86,18 +91,32 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
             />
 
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
+                {isTV && (
+                    <button
+                        type="button"
+                        data-focusable
+                        onClick={() => setIsTVKeyboardOpen(true)}
+                        className="p-2 rounded-[var(--radius-xl)] text-[var(--text-color)] opacity-80 hover:opacity-100 hover:bg-white/10 transition-all cursor-pointer"
+                        aria-label="開啟電視遙控器鍵盤"
+                        title="電視遙控器輸入"
+                    >
+                        <Keyboard size={20} />
+                    </button>
+                )}
                 {query && (
                     <button
                         type="button"
+                        data-focusable
                         onClick={handleClear}
                         className="p-2 text-[var(--text-color)] opacity-70 hover:opacity-100 transition-opacity touch-manipulation cursor-pointer"
-                        aria-label="清除搜索"
+                        aria-label="清除搜尋"
                     >
                         <Icons.X size={20} />
                     </button>
                 )}
                 <Button
                     type="submit"
+                    data-focusable
                     disabled={!query.trim()}
                     variant="primary"
                     className="px-3 sm:px-4 md:px-6"
@@ -108,6 +127,26 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
                     </span>
                 </Button>
             </div>
+
+            <TVRemoteKeyboardModal
+                isOpen={isTVKeyboardOpen}
+                value={query}
+                onChange={setQuery}
+                onSubmit={(nextQuery) => {
+                    addSearch(nextQuery);
+                    onSearch(nextQuery);
+                }}
+                onClose={() => setIsTVKeyboardOpen(false)}
+                onRequestNativeKeyboard={() => {
+                    setTimeout(() => {
+                        inputRef.current?.focus();
+                        const win = window as unknown as {
+                            KVideoAndroid?: { showSoftKeyboard?: () => void };
+                        };
+                        win.KVideoAndroid?.showSoftKeyboard?.();
+                    }, 80);
+                }}
+            />
 
             {/* Search History Dropdown */}
             <SearchHistoryDropdown

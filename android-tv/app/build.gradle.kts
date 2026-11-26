@@ -5,7 +5,7 @@ plugins {
 
 val defaultKVideoUrl = providers
     .gradleProperty("kvideoUrl")
-    .orElse("")
+    .orElse("https://wuvideo.pages.dev")
     .get()
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")

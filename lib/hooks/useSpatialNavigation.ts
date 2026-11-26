@@ -98,6 +98,11 @@ export function useSpatialNavigation(enabled: boolean) {
       target.isContentEditable;
 
     if (isInput) {
+      if (e.key === 'Escape') {
+        target.blur();
+        e.preventDefault();
+        return;
+      }
       if (!direction || direction === 'left' || direction === 'right') {
         return;
       }
@@ -141,11 +146,19 @@ export function useSpatialNavigation(enabled: boolean) {
         e.preventDefault();
       }
     } else if (e.key === 'Enter') {
-      // Trigger click on focused element
-      const focused = document.activeElement as HTMLElement;
+      // Trigger click on focused element (or open TV soft keyboard for text inputs)
+      const focused = document.activeElement as HTMLElement | null;
       if (focused && focused.hasAttribute('data-focusable')) {
-        focused.click();
-        e.preventDefault();
+        if (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA') {
+          focused.focus();
+          const win = window as unknown as {
+            KVideoAndroid?: { showSoftKeyboard?: () => void };
+          };
+          win.KVideoAndroid?.showSoftKeyboard?.();
+        } else {
+          focused.click();
+          e.preventDefault();
+        }
       }
     }
   }, [enabled]);

@@ -45,6 +45,7 @@ export interface PublicAuthConfig {
   hasAuth: boolean;
   hasPremiumAuth: boolean;
   loginMode: LoginMode;
+  canSelfRegister: boolean;
   persistSession: boolean;
   subscriptionSources: string;
   iptvSources: string;
@@ -214,7 +215,7 @@ async function getManagedAccountCount(): Promise<number> {
   return getBootstrapSeeds().length;
 }
 
-function getPublicRuntimeConfig(): Omit<PublicAuthConfig, 'hasAuth' | 'hasPremiumAuth' | 'loginMode'> {
+function getPublicRuntimeConfig(): Omit<PublicAuthConfig, 'hasAuth' | 'hasPremiumAuth' | 'loginMode' | 'canSelfRegister'> {
   const runtimeFeatures = getRuntimeFeatures();
 
   return {
@@ -240,6 +241,7 @@ export async function getPublicAuthConfig(): Promise<PublicAuthConfig> {
     hasAuth: loginMode !== 'none',
     hasPremiumAuth: !!PREMIUM_PASSWORD,
     loginMode,
+    canSelfRegister: managedAuthEnabled,
     ...getPublicRuntimeConfig(),
   };
 }
@@ -635,6 +637,51 @@ export async function createManagedAccount(body: unknown): Promise<AccountInfo> 
     customPermissions: created.customPermissions,
     createdAt: created.createdAt,
     updatedAt: created.updatedAt,
+  };
+}
+
+export async function registerManagedAccount(body: unknown): Promise<ServerAuthSession> {
+  if (!getRedisClient() || !isManagedAuthEnabled()) {
+    throw new ManagedAuthStorageError(
+      'write',
+      new Error('Self-registration requires Upstash Redis and AUTH_SECRET')
+    );
+  }
+
+  const input = sanitizeAccountInput(body);
+  if (!input.username || input.username.length < 2) {
+    throw new Error('使用者名稱至少需要 2 個英數字元');
+  }
+  if (!input.password || input.password.length < 4) {
+    throw new Error('密碼長度至少需要 4 個字元');
+  }
+
+  const displayName = (input.name && input.name.trim()) || input.username;
+  const accounts = await ensureManagedAccountsBootstrapped();
+  if (accounts.some((account) => account.username === input.username)) {
+    throw new Error('此使用者名稱已被註冊，請換一個名稱');
+  }
+
+  const hasSuperAdmin = accounts.some((account) => account.role === 'super_admin');
+  const created = await createStoredAccount({
+    username: input.username,
+    password: input.password,
+    name: displayName,
+    role: hasSuperAdmin ? 'viewer' : 'super_admin',
+    customPermissions: [],
+  });
+
+  await saveManagedAccounts([...accounts, created]);
+
+  return {
+    accountId: created.id,
+    profileId: created.id,
+    username: created.username,
+    name: created.name,
+    role: created.role,
+    customPermissions: created.customPermissions,
+    mode: 'managed',
+    iat: Date.now(),
   };
 }
 

@@ -12,6 +12,12 @@ const TV_USER_AGENT_PATTERNS = [
   /firetv/i,
   /android tv/i,
   /googletv/i,
+  /mitv/i, // Xiaomi TV
+  /xiaomi/i, // Xiaomi TV / Mi Box
+  /mibox/i,
+  /patchwall/i, // Xiaomi PatchWall
+  /wuvideo-tv/i,
+  /kvideo-tv/i,
   /crkey/i, // Chromecast
   /aftt/i, // Amazon Fire TV Stick
   /aftm/i, // Amazon Fire TV
@@ -25,6 +31,12 @@ export function useTVDetection(): boolean {
   const [isTV, setIsTV] = useState(false);
 
   useEffect(() => {
+    const win = window as unknown as { KVideoAndroid?: unknown };
+    if (typeof win.KVideoAndroid !== 'undefined') {
+      setIsTV(true);
+      return;
+    }
+
     const ua = navigator.userAgent;
 
     // Check UA for TV indicators

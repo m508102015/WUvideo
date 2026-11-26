@@ -150,7 +150,7 @@ function getDefaultAppSettings(): AppSettings {
     danmakuOpacity: 0.7,
     danmakuFontSize: 20,
     danmakuDisplayArea: 0.5,
-    locale: 'zh-CN',
+    locale: 'zh-TW',
     blockedCategories: [],
   };
 }
@@ -254,7 +254,7 @@ export const settingsStore = {
         danmakuOpacity: typeof parsed.danmakuOpacity === 'number' ? parsed.danmakuOpacity : 0.7,
         danmakuFontSize: typeof parsed.danmakuFontSize === 'number' ? parsed.danmakuFontSize : 20,
         danmakuDisplayArea: typeof parsed.danmakuDisplayArea === 'number' ? parsed.danmakuDisplayArea : 0.5,
-        locale: parsed.locale === 'zh-TW' ? 'zh-TW' : 'zh-CN',
+        locale: parsed.locale === 'zh-CN' ? 'zh-CN' : 'zh-TW',
         blockedCategories: Array.isArray(parsed.blockedCategories) ? parsed.blockedCategories : [],
       };
     } catch {

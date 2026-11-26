@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { settingsStore, type LocaleOption } from '@/lib/store/settings-store';
 
 export function LocaleProvider() {
-  const [locale, setLocale] = useState<LocaleOption>('zh-CN');
+  const [locale, setLocale] = useState<LocaleOption>('zh-TW');
 
   // Listen for settings changes
   useEffect(() => {

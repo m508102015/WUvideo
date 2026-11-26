@@ -90,7 +90,7 @@ export default async function RootLayout({
   const vercelAnalyticsEnabled = shouldEnableVercelAnalytics();
 
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-TW" suppressHydrationWarning>
       <head>
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
