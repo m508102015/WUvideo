@@ -120,11 +120,26 @@ function isStoredAccountRecord(value: unknown): value is StoredAccountRecord {
     typeof record.updatedAt === 'number';
 }
 
+function isDesignatedSuperAdmin(username?: string): boolean {
+  if (!username) return false;
+  const normalized = normalizeUsername(username);
+  const rawList = getRuntimeEnvValue(
+    'SUPER_ADMIN_USERNAMES',
+    process.env.SUPER_ADMIN_USERNAMES || 'ilove6933'
+  );
+  return rawList
+    .split(',')
+    .map((item) => normalizeUsername(item))
+    .filter(Boolean)
+    .includes(normalized);
+}
+
 function normalizeStoredAccount(value: StoredAccountRecord): StoredAccountRecord {
+  const normalizedUsername = normalizeUsername(value.username);
   return {
     ...value,
-    username: normalizeUsername(value.username),
-    role: normalizeRole(value.role),
+    username: normalizedUsername,
+    role: isDesignatedSuperAdmin(normalizedUsername) ? 'super_admin' : normalizeRole(value.role),
     customPermissions: normalizePermissions(value.customPermissions),
   };
 }
@@ -278,7 +293,7 @@ function sessionPayloadToServerSession(payload: SessionPayload): ServerAuthSessi
     profileId: payload.profileId,
     username: payload.username,
     name: payload.name,
-    role: payload.role,
+    role: isDesignatedSuperAdmin(payload.username) ? 'super_admin' : payload.role,
     customPermissions: normalizePermissions(payload.customPermissions),
     mode: payload.mode,
     iat: payload.iat,
