@@ -8,6 +8,7 @@ import { SourceSettings } from '@/components/settings/SourceSettings';
 import { SortSettings } from '@/components/settings/SortSettings';
 import { DataSettings } from '@/components/settings/DataSettings';
 import { AccountSettings } from '@/components/settings/AccountSettings';
+import { CloudSyncCard } from '@/components/settings/CloudSyncCard';
 import { DisplaySettings } from '@/components/settings/DisplaySettings';
 import { PlayerSettings } from '@/components/settings/PlayerSettings';
 import { SettingsHeader } from '@/components/settings/SettingsHeader';
@@ -85,6 +86,9 @@ export default function SettingsPage() {
 
         {/* Account Settings */}
         <AccountSettings />
+
+        {/* Cloud Sync & Guest Data Import + Admin Dashboard Entry */}
+        <CloudSyncCard />
 
         {/* Player Settings */}
         <PermissionGate permission="player_settings">

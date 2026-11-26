@@ -26,8 +26,9 @@ export function AutoSync() {
     const session = getSession();
     if (!session) return; // 未登录不进行同步
 
-    // 1. 刚打开网页时，主动从云端拉取一次最新数据
+    // 1. 刚打开网页时，主动从云端拉取一次最新数据，并回报上线状态供管理员后台监控
     pullFromCloud();
+    fetch('/api/user/heartbeat', { method: 'POST' }).catch(() => {});
 
     // 2. 监听本地数据的变化，如果数据变了，延迟 5 秒后推送到云端
     const debouncedPush = debounce(pushToCloud, 5000);
