@@ -393,16 +393,33 @@ export function useFullscreenControls({
     }, [fullscreenMode]);
 
     useEffect(() => {
-        if (fullscreenMode !== 'window') return;
+        if (typeof window === 'undefined') return;
+        const win = window as Window & {
+            KVideoAndroid?: { setWebFullscreen?: (active: boolean) => void };
+        };
+        const active = fullscreenMode === 'window';
+        document.body.dataset.tvFullscreen = active ? 'true' : 'false';
+        win.KVideoAndroid?.setWebFullscreen?.(active);
+
+        if (!active) return;
 
         const handleEsc = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 exitWindowFullscreen();
             }
         };
+        const handleBridgeExit = () => {
+            exitWindowFullscreen();
+        };
 
         window.addEventListener('keydown', handleEsc);
-        return () => window.removeEventListener('keydown', handleEsc);
+        window.addEventListener('kvideo-exit-fullscreen', handleBridgeExit);
+        return () => {
+            window.removeEventListener('keydown', handleEsc);
+            window.removeEventListener('kvideo-exit-fullscreen', handleBridgeExit);
+            document.body.dataset.tvFullscreen = 'false';
+            win.KVideoAndroid?.setWebFullscreen?.(false);
+        };
     }, [exitWindowFullscreen, fullscreenMode]);
 
     useEffect(() => {
@@ -464,12 +481,16 @@ export function useFullscreenControls({
         toggleFullscreen,
         toggleNativeFullscreen,
         toggleWindowFullscreen,
+        enterWindowFullscreen,
+        exitWindowFullscreen,
         togglePictureInPicture,
         showAirPlayMenu
     }), [
         toggleFullscreen,
         toggleNativeFullscreen,
         toggleWindowFullscreen,
+        enterWindowFullscreen,
+        exitWindowFullscreen,
         togglePictureInPicture,
         showAirPlayMenu
     ]);

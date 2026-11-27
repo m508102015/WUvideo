@@ -25,6 +25,7 @@ interface UseDesktopPlayerLogicProps {
     actions: DesktopPlayerState['actions'];
     fullscreenType?: 'native' | 'window';
     isForceLandscape?: boolean;
+    isTV?: boolean;
     seekStepSeconds?: number;
 }
 
@@ -39,6 +40,7 @@ export function useDesktopPlayerLogic({
     actions,
     fullscreenType = 'native',
     isForceLandscape = false,
+    isTV = false,
     seekStepSeconds = DEFAULT_SEEK_STEP_SECONDS
 }: UseDesktopPlayerLogicProps) {
     const {
@@ -145,11 +147,12 @@ export function useDesktopPlayerLogic({
     });
 
     useDesktopShortcuts({
-        videoRef, isPlaying, volume, isPiPSupported,
+        videoRef, isPlaying, isTV, isFullscreen: data.isFullscreen, volume, isPiPSupported,
         togglePlay: playbackControls.togglePlay,
         toggleMute: volumeControls.toggleMute,
         toggleFullscreen: fullscreenControls.toggleFullscreen,
         toggleWindowFullscreen: fullscreenControls.toggleWindowFullscreen,
+        exitFullscreen: fullscreenControls.exitWindowFullscreen,
         togglePictureInPicture: fullscreenControls.togglePictureInPicture,
         skipForward: skipControls.skipForward,
         skipBackward: skipControls.skipBackward,
@@ -177,6 +180,8 @@ export function useDesktopPlayerLogic({
         toggleFullscreen: fullscreenControls.toggleFullscreen,
         toggleNativeFullscreen: fullscreenControls.toggleNativeFullscreen,
         toggleWindowFullscreen: fullscreenControls.toggleWindowFullscreen,
+        enterWindowFullscreen: fullscreenControls.enterWindowFullscreen,
+        exitWindowFullscreen: fullscreenControls.exitWindowFullscreen,
         togglePictureInPicture: fullscreenControls.togglePictureInPicture,
         showAirPlayMenu: fullscreenControls.showAirPlayMenu,
         showCastMenu: castControls.showCastMenu,

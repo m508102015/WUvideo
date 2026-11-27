@@ -13,6 +13,7 @@ import { DanmakuCanvas } from './DanmakuCanvas';
 import { usePlayerSettings } from './hooks/usePlayerSettings';
 import { useDanmaku } from './hooks/useDanmaku';
 import { useIsIOS, useIsMobile } from '@/lib/hooks/mobile/useDeviceDetection';
+import { useIsTV } from '@/lib/contexts/TVContext';
 import { useDoubleTap } from '@/lib/hooks/mobile/useDoubleTap';
 import { settingsStore, DEFAULT_SEEK_STEP_SECONDS } from '@/lib/store/settings-store';
 import { premiumModeSettingsStore } from '@/lib/store/premium-mode-settings';
@@ -94,6 +95,8 @@ export function DesktopVideoPlayer({
   const { fullscreenType: settingsFullscreenType } = usePlayerSettings(isPremium);
   const isIOS = useIsIOS();
   const isMobile = useIsMobile();
+  const isTV = useIsTV();
+  const autoFullscreenedSrcRef = React.useRef<string | null>(null);
   const [viewportMetrics, setViewportMetrics] = React.useState<ViewportMetrics>(() => readViewportMetrics());
   const [seekStepSeconds, setSeekStepSeconds] = React.useState(DEFAULT_SEEK_STEP_SECONDS);
   const [webFullscreenSize, setWebFullscreenSize] = React.useState<WebFullscreenSize>(() => {
@@ -150,7 +153,7 @@ export function DesktopVideoPlayer({
   // - Mobile: Window Fullscreen (Better for Danmaku/Controls)
   // - Desktop: Native Fullscreen (Better for PiP/Performance)
   const fullscreenType = settingsFullscreenType === 'auto'
-    ? (isIOS ? 'window' : isMobile ? 'window' : 'native') // Treat all mobile as window for consistency if auto
+    ? (isTV || isIOS || isMobile ? 'window' : 'native')
     : settingsFullscreenType;
 
   const isLandscape = viewportMetrics.width > viewportMetrics.height;
@@ -252,8 +255,20 @@ export function DesktopVideoPlayer({
     actions,
     fullscreenType,
     isForceLandscape: shouldForceLandscape,
+    isTV,
     seekStepSeconds,
   });
+
+  // In TV mode, automatically enter full-viewport window fullscreen once playback starts for each video/episode
+  React.useEffect(() => {
+    if (!isTV || !src || !data.isPlaying) return;
+    if (autoFullscreenedSrcRef.current === src) return;
+
+    autoFullscreenedSrcRef.current = src;
+    if (data.fullscreenMode !== 'window') {
+      logic.enterWindowFullscreen();
+    }
+  }, [isTV, src, data.isPlaying, data.fullscreenMode, logic]);
 
   // Auto-skip intro/outro and auto-next episode
   const { isTransitioningToNextEpisode } = useAutoSkip({
@@ -355,6 +370,9 @@ export function DesktopVideoPlayer({
   return (
     <div
       ref={containerRef}
+      data-focusable={isTV && !data.isFullscreen ? '' : undefined}
+      tabIndex={isTV && !data.isFullscreen ? 0 : undefined}
+      onClick={isTV && !data.isFullscreen ? () => { logic.enterWindowFullscreen(); } : undefined}
       className={`kvideo-container relative aspect-video bg-black group ${data.fullscreenMode === 'window' ? 'is-web-fullscreen' : ''
         } ${shouldForceLandscape ? 'force-landscape' : ''} ${isTopAlignedWebFullscreen ? 'top-align-stage' : ''} overflow-hidden rounded-none sm:rounded-[var(--radius-2xl)]`}
       style={containerStyle}
@@ -397,6 +415,15 @@ export function DesktopVideoPlayer({
               isPlaying={isPlaying}
               duration={duration}
             />
+          )}
+
+          {/* TV Remote Hint Bar in Fullscreen */}
+          {isTV && data.isFullscreen && (
+            <div className={`absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-300 ${data.showControls ? 'opacity-90' : 'opacity-0'}`}>
+              <div className="px-4 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs text-white/90 whitespace-nowrap">
+                OK 播放/暫停 ・ ← / → 快轉倒退 ・ ↓ 選集/換源 ・ 返回 退出全螢幕
+              </div>
+            </div>
           )}
 
           {/* Video Resolution Badge - follows controls bar visibility */}

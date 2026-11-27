@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
     private var customView: View? = null
     private var customViewCallback: CustomViewCallback? = null
     private var wasSetupVisibleBeforeFullscreen = false
+    @Volatile
+    private var isWebFullscreen = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,6 +161,11 @@ class MainActivity : ComponentActivity() {
             return true
         }
 
+        if (!isSetupVisible() && keyCode == KeyEvent.KEYCODE_BACK && isWebFullscreen) {
+            dispatchExitWebFullscreen()
+            return true
+        }
+
         if (!isSetupVisible() && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS)) {
             showSetup(getString(R.string.status_settings_hint))
             return true
@@ -216,6 +223,11 @@ class MainActivity : ComponentActivity() {
     override fun onBackPressed() {
         if (customView != null) {
             exitCustomFullscreen()
+            return
+        }
+
+        if (isWebFullscreen) {
+            dispatchExitWebFullscreen()
             return
         }
 
@@ -378,6 +390,16 @@ class MainActivity : ComponentActivity() {
         return packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
     }
 
+    private fun dispatchExitWebFullscreen() {
+        webView.post {
+            try {
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('kvideo-exit-fullscreen'));", null)
+            } catch (error: Throwable) {
+                Log.w(TAG, "Failed to dispatch exit web fullscreen event", error)
+            }
+        }
+    }
+
     private fun dispatchPictureInPictureChange(isInPictureInPictureMode: Boolean) {
         val js = """
             window.dispatchEvent(new CustomEvent('kvideo-android-pip-change', {
@@ -409,6 +431,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class AndroidPlayerBridge {
+        @JavascriptInterface
+        fun setWebFullscreen(active: Boolean) {
+            isWebFullscreen = active
+        }
+
         @JavascriptInterface
         fun showSoftKeyboard() {
             runOnUiThread {

@@ -79,6 +79,8 @@ function findBestCandidate(
 export function useSpatialNavigation(enabled: boolean) {
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (!enabled) return;
+    // When TV video player is in fullscreen, let the player own all D-pad / Enter / Back keys
+    if (document.body.dataset.tvFullscreen === 'true') return;
 
     const directionMap: Record<string, Direction> = {
       ArrowUp: 'up',

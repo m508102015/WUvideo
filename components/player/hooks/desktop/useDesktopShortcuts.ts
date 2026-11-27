@@ -3,12 +3,15 @@ import { useEffect } from 'react';
 interface UseDesktopShortcutsProps {
     videoRef: React.RefObject<HTMLVideoElement | null>;
     isPlaying: boolean;
+    isTV?: boolean;
+    isFullscreen?: boolean;
     volume: number;
     isPiPSupported: boolean;
     togglePlay: () => void;
     toggleMute: () => void;
     toggleFullscreen: () => void;
     toggleWindowFullscreen: () => void;
+    exitFullscreen?: () => void;
     togglePictureInPicture: () => void;
     skipForward: () => void;
     skipBackward: () => void;
@@ -22,12 +25,15 @@ interface UseDesktopShortcutsProps {
 export function useDesktopShortcuts({
     videoRef,
     isPlaying,
+    isTV = false,
+    isFullscreen = false,
     volume,
     isPiPSupported,
     togglePlay,
     toggleMute,
     toggleFullscreen,
     toggleWindowFullscreen,
+    exitFullscreen,
     togglePictureInPicture,
     skipForward,
     skipBackward,
@@ -38,13 +44,7 @@ export function useDesktopShortcuts({
     controlsTimeoutRef,
 }: UseDesktopShortcutsProps) {
     useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            // Ignore shortcuts if typing in an input
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-                return;
-            }
-
-            // Show controls on any key press
+        const showControlsTemporarily = () => {
             setShowControls(true);
             if (controlsTimeoutRef.current) {
                 clearTimeout(controlsTimeoutRef.current);
@@ -54,8 +54,78 @@ export function useDesktopShortcuts({
                     setShowControls(false);
                 }, 3000);
             }
+        };
 
-            switch (e.key.toLowerCase()) {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Ignore shortcuts if typing in an input
+            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+                return;
+            }
+
+            const key = e.key.toLowerCase();
+
+            // TV Remote Mode:
+            // - When NOT in fullscreen: let spatial navigation handle D-pad (ArrowUp/Down/Left/Right & Enter)
+            //   so the user can freely browse episodes, sources, and buttons.
+            // - When IN fullscreen: D-pad controls playback cleanly (no volume hijack; TV has hardware volume keys).
+            if (isTV) {
+                if (!isFullscreen) {
+                    if (key === ' ') {
+                        e.preventDefault();
+                        showControlsTemporarily();
+                        togglePlay();
+                    }
+                    return;
+                }
+
+                switch (key) {
+                    case 'enter':
+                    case ' ':
+                    case 'k':
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showControlsTemporarily();
+                        togglePlay();
+                        break;
+                    case 'arrowright':
+                    case 'l':
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showControlsTemporarily();
+                        skipForward();
+                        break;
+                    case 'arrowleft':
+                    case 'j':
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showControlsTemporarily();
+                        skipBackward();
+                        break;
+                    case 'arrowup':
+                        // Show playback info/controls bar (never hijack TV volume)
+                        e.preventDefault();
+                        e.stopPropagation();
+                        showControlsTemporarily();
+                        break;
+                    case 'arrowdown':
+                    case 'escape':
+                        // Exit fullscreen so user can select episodes or switch sources with D-pad
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (exitFullscreen) {
+                            exitFullscreen();
+                        } else {
+                            toggleWindowFullscreen();
+                        }
+                        break;
+                }
+                return;
+            }
+
+            // Desktop keyboard mode
+            showControlsTemporarily();
+
+            switch (key) {
                 case ' ':
                 case 'k':
                     e.preventDefault();
@@ -123,12 +193,15 @@ export function useDesktopShortcuts({
     }, [
         videoRef,
         isPlaying,
+        isTV,
+        isFullscreen,
         volume,
         isPiPSupported,
         togglePlay,
         toggleMute,
         toggleFullscreen,
         toggleWindowFullscreen,
+        exitFullscreen,
         togglePictureInPicture,
         skipForward,
         skipBackward,
